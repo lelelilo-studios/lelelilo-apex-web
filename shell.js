@@ -1,4 +1,4 @@
-import { start } from './audio.js?v=57f4534';
+import { start } from './audio.js?v=31a4aee';
 const root = document.documentElement;
 const canvas = document.getElementById('lelelilo');
 const PREFIX = 'lelelilo-apex:';
@@ -50,17 +50,37 @@ const away = () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else sound()?.resume(); });
 addEventListener('pagehide', away);
 addEventListener('blur', () => { if (document.hidden) away(); });
+const ahead = new Map();
+const device = window.GPUDevice?.prototype;
+const make = device?.createRenderPipeline;
+if (device?.createRenderPipelineAsync) {
+  device.createRenderPipeline = function (d) {
+    const name = d.label || '';
+    if (name.startsWith('ahead/')) {
+      const own = name.slice(6);
+      ahead.set(own, null);
+      d.label = own;
+      this.createRenderPipelineAsync(d).then(p => ahead.set(own, p), () => ahead.set(own, undefined));
+      return {};
+    }
+    const there = ahead.get(name);
+    ahead.delete(name);
+    return there || make.call(this, d);
+  };
+}
 window.__apex_shell = {
+  made: name => ahead.get(name) !== null,
   frame: f => sound()?.frame(f.slice()),
   event: (id, a, b) => sound()?.event(id, a, b),
   say: line => sound()?.say(line),
   buzz: ms => { try { navigator.vibrate?.(ms); } catch {  } },
   keep: (name, text) => { try { localStorage.setItem(PREFIX + name, text); } catch {  } },
   kept: name => { try { return localStorage.getItem(PREFIX + name) ?? undefined; } catch { return undefined; } },
-  progress: k => dispatchEvent(new CustomEvent('lelelilo-progress', { detail: k })),
 };
 export function join(module) {
   game = module;
   window.__apex_state = () => { try { return JSON.parse(module.state()); } catch { return null; } };
   tellSafe();
+  if (window.__apex_tapped) module.tapped();
+  else document.getElementById('loading').addEventListener('pointerdown', e => { if (!e.target.closest('a')) module.tapped(); }, { once: true });
 }
