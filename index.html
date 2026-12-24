@@ -1,3 +1,141 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Lelelilo Apex</title>
-<style>html,body{height:100%;margin:0}body{display:grid;place-content:center;gap:12px;text-align:center;background:#14110e;color:#efe6d6;font:18px system-ui,sans-serif}p{margin:0;opacity:.7}</style></head>
-<body><h1>Lelelilo Apex</h1><p>The mountain is wet. Go anyway.</p><p>Still being sewn. Coming soon.</p></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0d10">
+<meta name="description" content="Lelelilo Apex: The mountain is wet. Go anyway.">
+<meta name="author" content="lelelilo.com">
+<title>Lelelilo Apex</title>
+<meta name="game-orientation" content="landscape">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Apex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="Lelelilo Apex">
+<meta property="og:description" content="The mountain is wet. Go anyway.">
+<meta property="og:image" content="og.jpg">
+<style>
+  :root { --night: #0b0d10; --cream: #f6eedd; --faint: #a39c8f; --signal: #ff6625; }
+  html, body { margin: 0; height: 100%; background: var(--night); color: var(--cream); overflow: hidden; overscroll-behavior: none; }
+  body { font: 500 16px 'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  canvas#lelelilo { position: fixed; left: 0; top: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; outline: none; transform-origin: 0 0; }
+  #safe { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; box-sizing: border-box;
+    padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    background: var(--night); text-align: center; transition: opacity .6s ease; z-index: 2; }
+  .screen.gone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .6s ease, visibility 0s .6s; }
+  .screen.hidden { display: none; }
+  .title { width: min(96px, 24vmin); height: auto; border-radius: 22%; }
+  h1 { margin: 0; font-size: clamp(24px, 6vmin, 34px); font-weight: 700; letter-spacing: .005em; }
+  p { margin: 0; max-width: 32em; line-height: 1.5; color: var(--faint); user-select: text; -webkit-user-select: text; }
+  .bar { width: min(260px, 60vw); height: 4px; background: rgb(246 238 221 / .16); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--signal); transition: width .25s ease; }
+  .status { font-size: 14px; color: var(--faint); }
+  .turn { display: none; align-items: center; gap: 12px; font-size: 16px; color: var(--cream); }
+  .turned .turn { display: flex; }
+  .turn i { width: 18px; height: 32px; border: 2px solid var(--cream); border-radius: 5px; animation: turn 2.6s ease-in-out infinite; }
+  @keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  .browsers { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 30em; }
+  .browsers a { color: var(--cream); text-decoration: none; padding: 13px 18px; border-radius: 999px; border: 1.5px solid rgb(246 238 221 / .4); font-weight: 600; }
+  .err { font: 500 13px ui-monospace, monospace; color: var(--signal); white-space: pre-wrap; max-width: min(90vw, 900px); max-height: 40vh; overflow: auto; text-align: left; padding: 12px 14px; border-radius: 10px; background: rgb(255 102 37 / .10); user-select: text; -webkit-user-select: text; }
+  .help { max-width: 32em; text-align: left; padding: 12px 16px; border-radius: 10px; background: rgb(246 238 221 / .07); font-size: 14px; line-height: 1.5; }
+  .help.hidden { display: none; }
+  .help ol { margin: 6px 0 0; padding-left: 20px; }
+  code { font: 600 13px ui-monospace, monospace; }
+  #fullscreen-note { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; padding: 12px 18px;
+    border-radius: 999px; background: rgb(0 0 0 / .72); color: #fff; font-size: 14px; white-space: nowrap; }
+  .studio { position: absolute; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 14px 16px;
+    font-size: 14px; font-weight: 600; color: var(--faint); text-decoration: none; }
+  .studio span { color: var(--signal); }
+  .studio:hover { text-decoration: underline; }
+  @media (prefers-reduced-motion: reduce) { .screen, .screen.gone, .bar i { transition: none; } .turn i { animation: none; transform: rotate(-90deg); } }
+</style>
+</head>
+<body>
+<canvas id="lelelilo" tabindex="0" aria-label="Lelelilo Apex"></canvas>
+<div id="safe" aria-hidden="true"></div>
+<div class="screen" id="loading" role="status" aria-live="polite">
+  <img class="title" src="icon-192.png" alt="">
+  <h1>Lelelilo Apex</h1>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="status" id="status">Loading</div>
+  <div class="turn"><i></i>Turn your phone sideways</div>
+  <a class="studio" href="https://lelelilo.com/?ref=lelelilo-apex" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
+</div>
+<div class="screen hidden" id="unsupported">
+  <h1>This browser can't open the game</h1>
+  <p>Lelelilo Apex needs <b>WebGPU</b>, which this browser doesn't offer yet. It works in these:</p>
+  <div class="browsers">
+    <a href="https://www.google.com/chrome/" rel="noopener">Chrome · desktop &amp; Android</a>
+    <a href="https://www.microsoft.com/edge" rel="noopener">Edge</a>
+    <a href="https://www.apple.com/safari/" rel="noopener">Safari 26+ · Mac, iPhone, iPad</a>
+  </div>
+  <div class="help hidden" id="linux-help"></div>
+  <p id="why" style="font-size:13px"></p>
+  <a class="studio" href="https://lelelilo.com/?ref=lelelilo-apex" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
+</div>
+<div class="screen hidden" id="failed">
+  <h1>The game could not start</h1>
+  <p>Something went wrong while starting the game. Starting it again usually helps.</p>
+  <div class="browsers"><a href="." id="again">Try again</a></div>
+  <div class="err" id="errtext"></div>
+  <a class="studio" href="https://lelelilo.com/?ref=lelelilo-apex" target="_blank" rel="noopener">lelelilo<span>.com</span></a>
+</div>
+<script type="module" src="mobile.js?v=57f4534"></script>
+<script type="module">
+  const BUILD = '57f4534';
+  window.__lelelilo_build = BUILD;
+  const $ = id => document.getElementById(id);
+  const show = id => { for (const s of ['loading', 'unsupported', 'failed']) $(s).classList.toggle('hidden', s !== id); };
+  const setProgress = k => { $('bar').style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
+  const fail = e => { console.error(e); $('errtext').textContent = String(e && e.message || e); show('failed'); };
+  $('again').addEventListener('click', e => { e.preventDefault(); location.reload(); });
+  const LINUX = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+  const linuxHelp = () => `<b>On Linux</b>, WebGPU is still switched off by default. In Chrome, Chromium, Brave or Edge:
+    <ol><li>Open <code>chrome://flags</code> and set <b>Unsafe WebGPU Support</b> to Enabled,</li>
+    <li><b>Vulkan</b> to Enabled,</li><li><b>Preferred Ozone platform</b> to X11,</li><li>then relaunch the browser.</li></ol>`;
+  async function hasWebGPU() {
+    if (!navigator.gpu) return 'This browser has no WebGPU.';
+    try { const a = await navigator.gpu.requestAdapter(); return a ? null : 'WebGPU is present but found no usable graphics adapter.'; }
+    catch (e) { return 'WebGPU could not start: ' + e.message; }
+  }
+  async function fetchWasm(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Could not download the game (${res.status})`);
+    const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      parts.push(value); got += value.length;
+      setProgress(total ? got / total * 0.8 : Math.min(0.8, got / 1.2e7));
+    }
+    return new Response(new Blob(parts), { headers: { 'Content-Type': 'application/wasm' } });
+  }
+  (async () => {
+    const why = await hasWebGPU();
+    if (why) {
+      $('why').textContent = why;
+      if (LINUX) { $('linux-help').innerHTML = linuxHelp(); $('linux-help').classList.remove('hidden'); }
+      show('unsupported'); return;
+    }
+    try {
+      addEventListener('lelelilo-error', e => fail(e.detail));
+      addEventListener('lelelilo-progress', e => setProgress(0.8 + 0.2 * e.detail));
+      addEventListener('lelelilo-ready', () => {
+        setProgress(1); $('status').textContent = '';
+        setTimeout(() => $('loading').classList.add('gone'), 200);
+        $('lelelilo').focus();
+      }, { once: true });
+      const [module, wasm, { join }] = await Promise.all([import(`./pkg/apex.js?v=${BUILD}`), fetchWasm(`./pkg/apex_bg.wasm?v=${BUILD}`), import(`./shell.js?v=${BUILD}`)]);
+      $('status').textContent = 'Starting';
+      await module.default({ module_or_path: wasm });
+      join(module);
+    } catch (e) { fail(e); }
+  })();
+</script>
+</body>
+</html>
